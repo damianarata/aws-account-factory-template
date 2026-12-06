@@ -1,0 +1,78 @@
+name: validate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # Must match terraform_version in aft/: AFT runs the aft-* folders with this Terraform.
+  AFT_TERRAFORM_VERSION: 1.10.5
+
+jobs:
+  opentofu:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: opentofu/setup-opentofu@v1
+        with:
+          tofu_version: 1.10.6
+          tofu_wrapper: false
+
+      - run: tofu fmt -check -recursive
+
+      - name: Validate roots
+        run: |
+          for root in bootstrap organization identity-center aft; do
+            echo "::group::$root"
+            tofu -chdir="$root" init -backend=false -input=false
+            tofu -chdir="$root" validate
+            echo "::endgroup::"
+          done
+
+      - name: Test organization root (SCP rendering and size)
+        run: tofu -chdir=organization test
+
+  aft-repositories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.AFT_TERRAFORM_VERSION }}
+          terraform_wrapper: false
+
+      - name: Layout AFT expects
+        run: scripts/check-aft-layout.sh
+
+      - name: Validate with the Terraform version AFT runs
+        run: |
+          for dir in $(scripts/check-aft-layout.sh --list-roots); do
+            echo "::group::$dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+            echo "::endgroup::"
+          done
+
+  workflows:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: actionlint
+        run: |
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.7 -color
+
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: shellcheck scripts/*.sh

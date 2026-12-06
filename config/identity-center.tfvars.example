@@ -1,0 +1,9 @@
+aws_region = "us-east-1"
+
+# false when an external IdP provisions the groups through SCIM.
+create_groups = true
+
+# Explicit account ids are also accepted next to OU paths:
+# assignments = [
+#   { group = "platform-admins", permission_set = "AdministratorAccess", ous = ["Infrastructure"], accounts = ["000000000000"] },
+# ]

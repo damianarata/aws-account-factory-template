@@ -1,0 +1,86 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyLeaveOrganization",
+      "Effect": "Deny",
+      "Action": ["organizations:LeaveOrganization"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyRootUserExceptBucketPolicyRecovery",
+      "Effect": "Deny",
+      "NotAction": ["s3:GetBucketPolicy", "s3:PutBucketPolicy", "s3:DeleteBucketPolicy"],
+      "Resource": "*",
+      "Condition": {
+        "ArnLike": { "aws:PrincipalArn": "arn:${partition}:iam::*:root" }
+      }
+    },
+    {
+      "Sid": "DenyIdentityCenterAccountInstances",
+      "Effect": "Deny",
+      "Action": ["sso:CreateInstance"],
+      "Resource": "*"
+    },
+    {
+      "Sid": "DenyIamUserCredentials",
+      "Effect": "Deny",
+      "Action": [
+        "iam:CreateUser",
+        "iam:CreateAccessKey",
+        "iam:CreateLoginProfile",
+        "iam:UpdateLoginProfile",
+        "iam:UpdateAccountPasswordPolicy",
+        "iam:DeleteAccountPasswordPolicy",
+        "iam:CreateServiceSpecificCredential"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": { "aws:PrincipalArn": ${jsonencode(exempt_role_arns)} }
+      }
+    },
+    {
+      "Sid": "DenyAccountBaselineChanges",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:DisableEbsEncryptionByDefault",
+        "s3:PutAccountPublicAccessBlock",
+        "s3:DeleteAccountPublicAccessBlock"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": { "aws:PrincipalArn": ${jsonencode(exempt_role_arns)} }
+      }
+    },
+    {
+      "Sid": "DenyExternalResourceSharing",
+      "Effect": "Deny",
+      "Action": ["ram:CreateResourceShare", "ram:UpdateResourceShare"],
+      "Resource": "*",
+      "Condition": {
+        "Bool": { "ram:RequestedAllowsExternalPrincipals": "true" }
+      }
+    }%{ if length(allowed_regions) > 0 },
+    {
+      "Sid": "DenyOutsideAllowedRegions",
+      "Effect": "Deny",
+      "NotAction": [
+        "a4b:*", "acm:*", "aws-marketplace-management:*", "aws-marketplace:*", "aws-portal:*",
+        "budgets:*", "ce:*", "chime:*", "cloudfront:*", "config:*", "cur:*", "directconnect:*",
+        "ec2:DescribeRegions", "ec2:DescribeTransitGateways", "ec2:DescribeVpnGateways",
+        "fms:*", "globalaccelerator:*", "health:*", "iam:*", "importexport:*", "kms:*",
+        "mobileanalytics:*", "networkmanager:*", "organizations:*", "pricing:*",
+        "route53:*", "route53domains:*", "route53-recovery-cluster:*",
+        "route53-recovery-control-config:*", "route53-recovery-readiness:*",
+        "s3:GetAccountPublic*", "s3:ListAllMyBuckets", "s3:ListMultiRegionAccessPoints",
+        "s3:PutAccountPublic*", "shield:*", "sso:*", "sts:*", "support:*", "trustedadvisor:*",
+        "waf-regional:*", "waf:*", "wafv2:*", "wellarchitected:*"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringNotEquals": { "aws:RequestedRegion": ${jsonencode(allowed_regions)} },
+        "ArnNotLike": { "aws:PrincipalArn": ${jsonencode(exempt_role_arns)} }
+      }
+    }%{ endif }
+  ]
+}

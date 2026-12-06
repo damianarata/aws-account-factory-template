@@ -1,0 +1,44 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DenyCorporateNetworkConnectivity",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:CreateTransitGatewayVpcAttachment",
+        "ec2:CreateTransitGateway",
+        "ec2:CreateVpcPeeringConnection",
+        "ec2:AcceptVpcPeeringConnection",
+        "ec2:CreateVpnGateway",
+        "ec2:CreateCustomerGateway",
+        "ec2:CreateVpnConnection",
+        "directconnect:*",
+        "ram:AcceptResourceShareInvitation"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "ArnNotLike": { "aws:PrincipalArn": ${jsonencode(exempt_role_arns)} }
+      }
+    },
+    {
+      "Sid": "DenyLongTermCommitments",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:PurchaseReservedInstancesOffering",
+        "ec2:PurchaseHostReservation",
+        "ec2:PurchaseScheduledInstances",
+        "ec2:PurchaseCapacityBlock",
+        "rds:PurchaseReservedDBInstancesOffering",
+        "elasticache:PurchaseReservedCacheNodesOffering",
+        "redshift:PurchaseReservedNodeOffering",
+        "es:PurchaseReservedInstanceOffering",
+        "dynamodb:PurchaseReservedCapacityOfferings",
+        "savingsplans:CreateSavingsPlan",
+        "route53domains:RegisterDomain",
+        "route53domains:TransferDomain",
+        "shield:CreateSubscription"
+      ],
+      "Resource": "*"
+    }
+  ]
+}

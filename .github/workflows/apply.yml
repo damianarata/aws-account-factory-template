@@ -1,0 +1,41 @@
+name: apply
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - organization/**
+      - identity-center/**
+      - aft/**
+      - config/**
+      - .github/actions/**
+      - .github/workflows/apply.yml
+      - .github/workflows/_root.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: apply
+  cancel-in-progress: false
+
+jobs:
+  organization:
+    if: vars.MANAGEMENT_ACCOUNT_ID != ''
+    uses: ./.github/workflows/_root.yml
+    with:
+      root: organization
+
+  identity-center:
+    needs: organization
+    uses: ./.github/workflows/_root.yml
+    with:
+      root: identity-center
+
+  aft:
+    needs: organization
+    uses: ./.github/workflows/_root.yml
+    with:
+      root: aft

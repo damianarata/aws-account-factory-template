@@ -1,0 +1,21 @@
+.terraform/
+.terraform.lock.hcl.bak
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+plan.json
+plan.txt
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.DS_Store
+
+# Files AFT's CodeBuild jobs render from *.jinja inside the AFT repositories
+aft-*/**/backend.tf
+aft-*/**/aft-providers.tf
+aft-*/**/.terraform.lock.hcl
+aft-*/**/api-helpers-venv/
+aft-*/**/aft-venv/

@@ -1,0 +1,90 @@
+name: root
+
+# Plans one root in the management-plan environment (default branch only, no reviewers),
+# then applies the saved plan in the management environment (required reviewers), so
+# reviewers approve the exact plan shown in the first job.
+
+on:
+  workflow_call:
+    inputs:
+      root:
+        type: string
+        required: true
+      apply:
+        description: false only plans (drift detection)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    environment: management-plan
+    outputs:
+      changes: ${{ steps.plan.outputs.changes }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/tofu-setup
+        with:
+          root: ${{ inputs.root }}
+          role-name: account-factory-apply
+          account-id: ${{ vars.MANAGEMENT_ACCOUNT_ID }}
+          region: ${{ vars.AWS_REGION }}
+          state-bucket: ${{ vars.STATE_BUCKET }}
+
+      - id: plan
+        env:
+          ROOT: ${{ inputs.root }}
+        run: |
+          set +e
+          tofu -chdir="$ROOT" plan -input=false -no-color -detailed-exitcode -out=tfplan > "$RUNNER_TEMP/plan.txt"
+          code=$?
+          set -e
+          cat "$RUNNER_TEMP/plan.txt"
+          if [ "$code" -eq 1 ]; then exit 1; fi
+          echo "changes=$([ "$code" -eq 2 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Plan: \`$ROOT\`"
+            echo '```'
+            head -c 60000 "$RUNNER_TEMP/plan.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - if: steps.plan.outputs.changes == 'true' && inputs.apply
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.root }}
+          path: ${{ inputs.root }}/tfplan
+          retention-days: 5
+
+  apply:
+    needs: plan
+    if: needs.plan.outputs.changes == 'true' && inputs.apply
+    runs-on: ubuntu-latest
+    environment: management
+    concurrency:
+      group: apply-${{ inputs.root }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/tofu-setup
+        with:
+          root: ${{ inputs.root }}
+          role-name: account-factory-apply
+          account-id: ${{ vars.MANAGEMENT_ACCOUNT_ID }}
+          region: ${{ vars.AWS_REGION }}
+          state-bucket: ${{ vars.STATE_BUCKET }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.root }}
+          path: ${{ inputs.root }}
+
+      - env:
+          ROOT: ${{ inputs.root }}
+        run: tofu -chdir="$ROOT" apply -input=false -no-color tfplan

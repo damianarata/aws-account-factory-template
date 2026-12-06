@@ -1,0 +1,74 @@
+name: plan
+
+# Pull request plans with the read-only role. The aft/ root is not planned here: its plan
+# assumes AWSControlTowerExecution in other accounts, which pull request code must not
+# reach. It is planned after merge in apply.yml.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - organization/**
+      - identity-center/**
+      - config/**
+      - .github/workflows/plan.yml
+
+permissions:
+  contents: read
+  id-token: write
+  pull-requests: write
+
+concurrency:
+  group: plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: vars.MANAGEMENT_ACCOUNT_ID != '' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        root: [organization, identity-center]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ./.github/actions/tofu-setup
+        with:
+          root: ${{ matrix.root }}
+          role-name: account-factory-plan
+          account-id: ${{ vars.MANAGEMENT_ACCOUNT_ID }}
+          region: ${{ vars.AWS_REGION }}
+          state-bucket: ${{ vars.STATE_BUCKET }}
+
+      - name: Plan
+        env:
+          ROOT: ${{ matrix.root }}
+        run: |
+          tofu -chdir="$ROOT" plan -input=false -lock=false -no-color -out=tfplan
+          tofu -chdir="$ROOT" show -no-color tfplan > "$RUNNER_TEMP/plan.txt"
+
+      - name: Render comment
+        if: always()
+        env:
+          ROOT: ${{ matrix.root }}
+        run: |
+          {
+            echo "### Plan: \`$ROOT\`"
+            echo
+            grep -E '^(Plan:|No changes)' "$RUNNER_TEMP/plan.txt" || true
+            echo
+            echo "<details><summary>Show plan</summary>"
+            echo
+            echo '```'
+            head -c 60000 "$RUNNER_TEMP/plan.txt" 2>/dev/null || echo "Plan failed, see the job log."
+            echo '```'
+            echo "</details>"
+          } > "$RUNNER_TEMP/comment.md"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - if: always()
+        uses: marocchino/sticky-pull-request-comment@v2
+        with:
+          header: plan-${{ matrix.root }}
+          path: ${{ runner.temp }}/comment.md

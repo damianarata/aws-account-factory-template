@@ -1,0 +1,48 @@
+name: publish-aft-repos
+
+# Monorepo mode: after merge, push each aft-* folder to the repository AFT reads.
+# Needs a GitHub App installed on the four AFT repositories with contents: write.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - aft-account-request/**
+      - aft-global-customizations/**
+      - aft-account-customizations/**
+      - aft-account-provisioning-customizations/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-aft-repos
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: vars.AFT_PUBLISH_APP_ID != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - id: app-token
+        uses: actions/create-github-app-token@v1
+        with:
+          app-id: ${{ vars.AFT_PUBLISH_APP_ID }}
+          private-key: ${{ secrets.AFT_PUBLISH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: aft-account-request,aft-global-customizations,aft-account-customizations,aft-account-provisioning-customizations
+
+      - name: Split and push
+        env:
+          TOKEN: ${{ steps.app-token.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          scripts/split-aft-repos.sh --push --owner "$OWNER" \
+            --remote-base "https://x-access-token:${TOKEN}@github.com"

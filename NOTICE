@@ -1,0 +1,47 @@
+aws-account-factory-template
+Copyright (c) 2026 damianarata
+
+New code in this repository is licensed under the MIT License (see LICENSE).
+
+This repository includes and adapts third-party code, which stays under its
+original license:
+
+1. AWS Control Tower Account Factory for Terraform (AFT)
+   https://github.com/aws-ia/terraform-aws-control_tower_account_factory (release 1.24.0)
+   Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+   Licensed under the Apache License, Version 2.0 (third_party/licenses/aft-Apache-2.0.txt).
+
+   Files copied from sources/aft-customizations-repos, kept with their original
+   headers where they had one:
+   - aft-account-request/terraform/modules/aft-account-request/* (unchanged)
+   - aft-account-request/terraform/*.jinja (unchanged)
+   - aft-global-customizations/terraform/*.jinja and api_helpers/* (unchanged)
+   - aft-account-customizations/ACCOUNT_TEMPLATE/* (unchanged)
+   - aft-account-customizations/{network,shared-services,workload,sandbox}/terraform/*.jinja
+     and api_helpers/* (copies of ACCOUNT_TEMPLATE, unchanged)
+   - aft-account-provisioning-customizations/terraform/* (unchanged)
+   The aft/ root calls the AFT module from its upstream source; it does not vendor it.
+   aft-account-request/terraform/accounts.tf is adapted from the upstream
+   examples/account-request.tf.
+
+2. Service control policy examples
+   https://github.com/aws-samples/service-control-policy-examples
+   Copyright Amazon.com, Inc. or its affiliates. All Rights Reserved.
+   Sample code licensed under MIT-0 (third_party/licenses/service-control-policy-examples-MIT-0.txt).
+
+   organization/policies/scp/*.json.tftpl combine and adapt statements from:
+   - Privileged-access-controls/Deny-member-accounts-from-leaving-your-AWS-organization.json
+   - Privileged-access-controls/Deny-the-root-user-from-performing-actions-except-S3-bucketpolicy-changes.json
+   - Privileged-access-controls/Deny-critical-IAM-user-actions.json
+   - Privileged-access-controls/Prevent-creating-or-expanding-public-connectivity-for-VPCs.json
+   - Deny-changes-to-security-services/Deny-users-from-disabling-Amazon-GuardDuty-or-modifying-its-configuration.json
+   - Deny-changes-to-security-services/Deny-deletion-or-disassociation-or-updation-to-AWS-SecurityHub.json
+   - Deny-changes-to-security-services/Deny-deletion-of-AWS-Access-Analyzer-and-findings-in-an-account.json
+   - Deny-changes-to-security-services/Deny-account-instance-creation-for-AWS-IAM-Identity-Center.json
+   - Protect-cloud-platform-resource/Deny-disabling-default-EBS-encryption.json
+   - Protect-cloud-platform-resource/Deny-users-from-deleting-Amazon-VPC-flow-logs.json
+   - Sensitive-data-protection/Deny-RAM-from-sharing-resources-to-external-accounts.json
+   - Region-controls/Deny-access-to-AWS-based-on-the-requested-AWS-region.json
+
+AWS, AWS Control Tower and related names are trademarks of Amazon.com, Inc. or its
+affiliates. This project is not affiliated with or endorsed by Amazon Web Services.

@@ -1,0 +1,35 @@
+name: drift
+
+# Daily plan of every root. identity-center usually shows changes after AFT vends an
+# account (its OU-based assignments pick the new account up); run apply to grant access.
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  organization:
+    if: vars.MANAGEMENT_ACCOUNT_ID != ''
+    uses: ./.github/workflows/_root.yml
+    with:
+      root: organization
+      apply: false
+
+  identity-center:
+    if: vars.MANAGEMENT_ACCOUNT_ID != ''
+    uses: ./.github/workflows/_root.yml
+    with:
+      root: identity-center
+      apply: false
+
+  aft:
+    if: vars.MANAGEMENT_ACCOUNT_ID != ''
+    uses: ./.github/workflows/_root.yml
+    with:
+      root: aft
+      apply: false

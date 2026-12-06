@@ -1,0 +1,55 @@
+name: tofu-setup
+description: Installs OpenTofu, assumes an AWS role through GitHub OIDC and initializes one root against the state bucket
+
+inputs:
+  root:
+    description: organization, identity-center or aft
+    required: true
+  role-name:
+    description: account-factory-plan or account-factory-apply
+    required: true
+  account-id:
+    description: Control Tower management account id
+    required: true
+  region:
+    description: Control Tower home Region (state bucket Region)
+    required: true
+  state-bucket:
+    required: true
+  tofu-version:
+    required: false
+    default: 1.10.6
+
+runs:
+  using: composite
+  steps:
+    - uses: opentofu/setup-opentofu@v1
+      with:
+        tofu_version: ${{ inputs.tofu-version }}
+        tofu_wrapper: false
+
+    - uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: arn:aws:iam::${{ inputs.account-id }}:role/${{ inputs.role-name }}
+        role-session-name: account-factory-${{ inputs.root }}
+        aws-region: ${{ inputs.region }}
+
+    - name: Init
+      shell: bash
+      env:
+        ROOT: ${{ inputs.root }}
+        BUCKET: ${{ inputs.state-bucket }}
+        REGION: ${{ inputs.region }}
+      run: |
+        var_file="config/$ROOT.tfvars"
+        if [ -f "$var_file" ]; then
+          echo "TF_CLI_ARGS_plan=-var-file=../$var_file" >> "$GITHUB_ENV"
+        else
+          echo "::warning::$var_file not found; planning with defaults"
+        fi
+        tofu -chdir="$ROOT" init -input=false \
+          -backend-config="bucket=$BUCKET" \
+          -backend-config="key=factory/$ROOT.tfstate" \
+          -backend-config="region=$REGION" \
+          -backend-config="encrypt=true" \
+          -backend-config="use_lockfile=true"

@@ -1,0 +1,20 @@
+aws_region = "us-east-1"
+
+control_tower = {
+  register_ous     = true
+  baseline_version = "5.0"
+  # From `aws controltower list-enabled-baselines`, when Control Tower manages IAM Identity Center:
+  # identity_center_enabled_baseline_arn = "arn:aws:controltower:us-east-1:000000000000:enabledbaseline/XXXXXXXXXXXXXXXX"
+}
+
+# Leave empty and enable the Control Tower Region deny control instead, when possible.
+allowed_regions = []
+
+tags = {
+  owner = "platform-team"
+}
+
+enable_ram_sharing_with_organization = true
+
+# Network account id, once AFT has vended it.
+# ipam_delegated_admin_account_id = "000000000000"
