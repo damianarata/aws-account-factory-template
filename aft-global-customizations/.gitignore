@@ -1,0 +1,15 @@
+# Carried to the split AFT repository. Rendered by AFT at run time:
+backend.tf
+aft-providers.tf
+# Local runs:
+**/.terraform/*
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+tfplan
+plan.json
+crash.log
+# AFT does not read tfvars; keep settings in locals.
+*.tfvars
+override.tf
+*_override.tf
